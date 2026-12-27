@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSBMS — Cold Storage Business Management ERP (Pune 9,000 MT Prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-sidebar: #0f172a;
+      --bg-sidebar-hover: #1e293b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --chilled: #0284c7;
+      --frozen: #4f46e5;
+      --deep-frozen: #312e81;
+      --custom: #0d9488;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .num { font-variant-numeric: tabular-nums; text-align: right; }
+    .hidden { display: none !important; }
+    .muted { color: var(--text-muted); font-size: 12.5px; }
+
+    /* Persistent Demo Data Banner */
+    .demo-banner {
+      background: var(--warning-bg);
+      color: #92400e;
+      border-bottom: 1px solid #f59e0b;
+      text-align: center;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 6px 12px;
+      letter-spacing: 0.02em;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    /* App Shell */
+    .app-shell { display: flex; min-height: calc(100vh - 32px); }
+
+    .sidebar {
+      width: 256px;
+      background: var(--bg-sidebar);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      border-right: 1px solid #1e293b;
+    }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 8px;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .brand-text strong { display: block; font-size: 14.5px; color: #fff; }
+    .brand-text span { font-size: 11px; color: #94a3b8; }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-item:hover { background: var(--bg-sidebar-hover); color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+    .nav-pill {
+      background: #dc2626; color: #fff; font-size: 11px; font-weight: 700;
+      padding: 1px 7px; border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid #1e293b;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    /* Main Column & Topbar */
+    .main-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .page-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
+
+    select, input[type="text"], input[type="number"], input[type="date"], textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-main);
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .lang-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .lang-btn {
+      border: none; background: #fff; padding: 6px 11px; cursor: pointer;
+      font-size: 12.5px; font-weight: 600; color: var(--text-muted);
+    }
+    .lang-btn.active { background: var(--primary); color: #fff; }
+
+    .btn {
+      border: 1px solid transparent; border-radius: 6px;
+      padding: 7px 14px; font-weight: 600; font-size: 13px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #fff; border-color: var(--border); color: var(--text-main); }
+    .btn-secondary:hover { background: #f1f5f9; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* Content Area */
+    .content { padding: 20px; display: flex; flex-direction: column; gap: 18px; max-width: 1480px; width: 100%; margin: 0 auto; }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-main); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-value { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 600; color: var(--text-muted); font-size: 12px; }
+    tr:hover td { background: #f8fafc; }
+
+    /* Badges & Progress */
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; color: #fff; letter-spacing: 0.02em;
+    }
+    .badge-CHILLED { background: var(--chilled); }
+    .badge-FROZEN { background: var(--frozen); }
+    .badge-DEEP_FROZEN { background: var(--deep-frozen); }
+    .badge-CUSTOM { background: var(--custom); }
+    .badge-OK, .badge-APPROVED, .badge-INWARD { background: var(--success); }
+    .badge-WARN, .badge-PENDING { background: #d97706; }
+    .badge-CRIT, .badge-REJECTED, .badge-OUTWARD { background: var(--danger); }
+    .badge-INFO { background: var(--primary); }
+
+    .progress-track { width: 100%; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s ease; }
+    .progress-fill.high { background: #d97706; }
+    .progress-fill.full { background: var(--danger); }
+
+    .chamber-card {
+      border: 1px solid var(--border); border-radius: 9px; padding: 14px; background: #fff;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .chamber-card.breach { border-color: #fca5a5; background: #fef2f2; }
+
+    .alert-box { padding: 10px 14px; border-radius: 7px; font-size: 13px; margin-bottom: 12px; }
+    .alert-error { background: var(--danger-bg); color: #991b1b; border: 1px solid #fca5a5; }
+    .alert-success { background: var(--success-bg); color: #166534; border: 1px solid #86efac; }
+    .alert-info { background: var(--primary-soft); color: #1e3a8a; border: 1px solid #bfdbfe; }
+
+    /* Assistant Box */
+    .assistant-log {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .msg { padding: 9px 12px; border-radius: 8px; font-size: 13px; max-width: 90%; }
+    .msg-user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg-ai { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip {
+      background: var(--primary-soft); color: var(--primary); border: 1px solid #bfdbfe;
+      border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover { background: #dbeafe; }
+
+    .pnl-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .pnl-row.total { font-weight: 700; border-bottom: 2px solid var(--text-main); background: #f8fafc; padding: 9px 6px; }
+
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .mobile-menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed; inset: 32px auto 0 0; z-index: 50;
+        transform: translateX(-100%); transition: transform 0.2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="demo-banner" class="demo-banner"></div>
+
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-badge">CS</div>
+        <div class="brand-text">
+          <strong>CSBMS ERP</strong>
+          <span data-i18n="brand.sub">Pune 9,000 MT Cold-Chain</span>
+        </div>
+      </div>
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+      <div class="sidebar-footer">
+        <div id="rbac-summary"></div>
+        <div style="margin-top:6px;opacity:0.8;">PostgreSQL + Node/TS Blueprint Prototype</div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-group">
+          <button id="mobile-menu-btn" class="btn btn-secondary btn-sm mobile-menu-btn">&#9776;</button>
+          <span id="page-title" class="page-title">Executive Dashboard</span>
+        </div>
+        <div class="topbar-group">
+          <select id="role-select" title="Simulate RBAC Role">
+            <option value="SUPER_ADMIN">Role: Super Admin / Owner (All 6 Sites)</option>
+            <option value="FACILITY_MANAGER">Role: Facility Mgr (Chakan Only)</option>
+            <option value="OPERATIONS">Role: Operations (Chakan Only)</option>
+            <option value="FINANCE">Role: Finance & Accounts (All 6 Sites)</option>
+          </select>
+          <select id="facility-filter" title="Filter Facility"></select>
+          <div class="lang-toggle">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="mr">मराठी</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="view-root" class="content"></main>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// 1. BILINGUAL DICTIONARY (ENGLISH & MARATHI)
+// =========================================================================
+const I18N = {
+  en: {
+    'demo.banner': 'DEMO DATA — SIMULATED PUNE 9,000 MT COLD-CHAIN DATASET (NOT ACTUAL BUSINESS PERFORMANCE)',
+    'brand.sub': 'Pune 9,000 MT Cold-Chain',
+    'nav.executive': 'Executive Dashboard',
+    'nav.chambers': 'Chambers & Inward',
+    'nav.dispatch': 'FIFO / FEFO Dispatch',
+    'nav.finance': 'Finance & P&L',
+    'nav.ai': 'AI Forecast & Assistant',
+    'nav.approvals': 'Approvals & Audit',
+    'filter.allFacilities': 'All Authorised Facilities',
+    'kpi.revenue': 'Billed Revenue (FYTD)',
+    'kpi.collected': 'Cash Collected',
+    'kpi.outstanding': 'Customer Outstanding',
+    'kpi.utilisation': 'Capacity Utilisation',
+    'kpi.energyMt': 'Energy Cost / Occupied MT',
+    'sec.verticalRev': 'Business Vertical Revenue (V01–V12)',
+    'sec.facilityCap': 'Facility Capacity Breakdown (MT)',
+    'sec.facilityPerf': 'Facility-Wise Performance (Pune District)',
+    'sec.alerts': 'Critical Operational & Financial Alerts',
+    'sec.inwardForm': 'Record Inward Stock Receipt (Gate + Weighment + Capacity Check)',
+    'sec.chamberGrid': 'Live Chamber Occupancy & Temperature Compliance',
+    'sec.dispatchSim': 'FIFO / FEFO Outward Dispatch Engine',
+    'sec.ledger': 'Immutable Stock Movement Ledger (Append-Only)',
+    'sec.pnl': 'Profit & Loss Statement (Consolidated / Facility / Vertical)',
+    'sec.ageing': 'Receivables Ageing & TallyPrime Export',
+    'sec.aiForecast': 'Deterministic 3-Month Seasonal Forecast (With Explicit Assumptions)',
+    'sec.aiMaint': 'Predictive Maintenance & Electricity Optimisation',
+    'sec.aiAssistant': 'RBAC-Scoped AI Business Assistant (Human-in-the-Loop)',
+    'sec.approvals': 'Central Maker-Checker Approval Queue',
+    'sec.audit': 'Immutable Session Audit Trail',
+  },
+  mr: {
+    'demo.banner': 'डेमो डेटा — पुणे ९,००० मे.टन कोल्ड-चेन नमुना माहिती (प्रत्यक्ष व्यावसायिक कामगिरी नाही)',
+    'brand.sub': 'पुणे ९,००० मे.टन शीतगृह प्रणाली',
+    'nav.executive': 'कार्यकारी डॅशबोर्ड',
+    'nav.chambers': 'चेंबर्स आणि आवक (Inward)',
+    'nav.dispatch': 'FIFO / FEFO जावक (Dispatch)',
+    'nav.finance': 'वित्त आणि नफा-तोटा (P&L)',
+    'nav.ai': 'AI अंदाज आणि सहाय्यक',
+    'nav.approvals': 'मंजुरी आणि ऑडिट नोंद',
+    'filter.allFacilities': 'सर्व अधिकृत शीतगृहे',
+    'kpi.revenue': 'एकूण बिल महसूल (FYTD)',
+    'kpi.collected': 'जमा झालेली रक्कम',
+    'kpi.outstanding': 'ग्राहक थकबाकी (AR)',
+    'kpi.utilisation': 'क्षमता वापर (%)',
+    'kpi.energyMt': 'ऊर्जा खर्च / वापरलेले मे.टन',
+    'sec.verticalRev': 'व्यवसाय विभागनिहाय महसूल (V01–V12)',
+    'sec.facilityCap': 'शीतगृहनिहाय क्षमता विभागणी (मे.टन)',
+    'sec.facilityPerf': 'शीतगृहनिहाय कामगिरी (पुणे जिल्हा)',
+    'sec.alerts': 'तातडीचे परिचालन आणि आर्थिक इशारे',
+    'sec.inwardForm': 'नवीन माल आवक नोंद (वजनकाटा आणि क्षमता तपासणी)',
+    'sec.chamberGrid': 'थेट चेंबर वापर आणि तापमान नियंत्रण',
+    'sec.dispatchSim': 'FIFO / FEFO जावक (Outward Dispatch) प्रणाली',
+    'sec.ledger': 'अपरिवर्तनीय स्टॉक लेजर (Immutable Ledger)',
+    'sec.pnl': 'नफा-तोटा पत्रक (एकत्रित / शीतगृह / विभागनिहाय)',
+    'sec.ageing': 'थकबाकी कालावधी आणि TallyPrime एक्सपोर्ट',
+    'sec.aiForecast': '३-महिन्यांचा हंगामी अंदाज (गृहीतकांसह)',
+    'sec.aiMaint': 'देखभाल धोका अंदाज आणि वीज बचत संधी',
+    'sec.aiAssistant': 'AI व्यवसाय सहाय्यक (मानवी मंजुरीसह)',
+    'sec.approvals': 'केंद्रीय मंजुरी यादी (Maker-Checker)',
+    'sec.audit': 'अपरिवर्तनीय ऑडिट नोंदवही',
+  }
+};
+
+// =========================================================================
+// 2. PUNE 9,000 MT DEMO ERP STATE
+// =========================================================================
+const ROLES = {
+  SUPER_ADMIN:      { label: 'Super Admin / Owner', allFacilities: true,  facilityIds: [], tabs: ['executive','chambers','dispatch','finance','ai','approvals'], canOverride: true,  canApprove: true },
+  FACILITY_MANAGER: { label: 'Facility Mgr (Chakan)', allFacilities: false, facilityIds: ['PNQ-CHK-01'], tabs: ['executive','chambers','dispatch','ai','approvals'], canOverride: true,  canApprove: true },
+  OPERATIONS:       { label: 'Operations (Chakan)', allFacilities: false, facilityIds: ['PNQ-CHK-01'], tabs: ['chambers','dispatch'], canOverride: false, canApprove: false },
+  FINANCE:          { label: 'Finance & Accounts', allFacilities: true,  facilityIds: [], tabs: ['executive','finance','ai','approvals'], canOverride: false, canApprove: true },
+};
+
+const STATE = {
+  lang: 'en',
+  role: 'SUPER_ADMIN',
+  activeTab: 'executive',
+  selectedFacility: 'ALL',
+  pnlDimension: 'CONSOLIDATED',
+  forecastMetric: 'REVENUE',
+  charts: {},
+
+  facilities: [
+    { id: 'PNQ-CHK-01', nameEn: 'Chakan MIDC Multi-Commodity Hub',      nameMr: 'चाकण एमआयडीसी बहु-वस्तू शीतगृह', ownership: 'OWNED',  installed: 2500, usable: 2250, blocked: 50, energyCost: 485000, revenue: 11200000, directCost: 4650000, opex: 1850000 },
+    { id: 'PNQ-RNJ-02', nameEn: 'Ranjangaon Frozen & Dairy Complex',    nameMr: 'रांजणगाव फ्रोझन व डेअरी केंद्र',  ownership: 'OWNED',  installed: 2000, usable: 1800, blocked: 40, energyCost: 440000, revenue:  9450000, directCost: 4120000, opex: 1520000 },
+    { id: 'PNQ-BRM-03', nameEn: 'Baramati Agro & Potato Cold Store',    nameMr: 'बारामती कृषी व बटाटा शीतगृह',     ownership: 'OWNED',  installed: 1800, usable: 1650, blocked: 30, energyCost: 310000, revenue:  6800000, directCost: 2790000, opex: 1120000 },
+    { id: 'PNQ-TLG-04', nameEn: 'Talegaon Floriculture & Pharma Hub',   nameMr: 'तळेगाव पुष्प व फार्मा शीतगृह',    ownership: 'LEASED', installed: 1200, usable: 1080, blocked: 20, energyCost: 275000, revenue:  5400000, directCost: 2450000, opex: 1240000 },
+    { id: 'PNQ-SHR-05', nameEn: 'Shirur Deep-Frozen Export Store',      nameMr: 'शिरूर डीप-फ्रोझन निर्यात शीतगृह', ownership: 'LEASED', installed:  900, usable:  810, blocked: 10, energyCost: 265000, revenue:  4150000, directCost: 1980000, opex:  960000 },
+    { id: 'PNQ-HDP-06', nameEn: 'Hadapsar Urban Distribution Cold Hub', nameMr: 'हडपसर शहरी वितरण शीतगृह केंद्र',  ownership: 'LEASED', installed:  600, usable:  540, blocked: 10, energyCost: 165000, revenue:  2850000, directCost: 1320000, opex:  710000 },
+  ],
+
+  chambers: [
+    { id: 'CHK-CH1', facilityId: 'PNQ-CHK-01', code: 'CH-01', name: 'Grapes & Fresh Fruits',  zone: 'CHILLED',     usable: 750, blocked: 20, occupied: 610, minT: 0,   maxT: 2,   liveT: 1.4,  hum: 92 },
+    { id: 'CHK-CH2', facilityId: 'PNQ-CHK-01', code: 'CH-02', name: 'Mixed Vegetables',       zone: 'CHILLED',     usable: 750, blocked: 15, occupied: 540, minT: 2,   maxT: 6,   liveT: 3.8,  hum: 88 },
+    { id: 'CHK-CH3', facilityId: 'PNQ-CHK-01', code: 'CH-03', name: 'Frozen Dairy & Butter',  zone: 'FROZEN',      usable: 750, blocked: 15, occupied: 530, minT: -20, maxT: -18, liveT: -15.6, hum: 74 }, // BREACH!
+    { id: 'RNJ-CH1', facilityId: 'PNQ-RNJ-02', code: 'RN-01', name: 'Bulk White Butter',      zone: 'FROZEN',      usable: 900, blocked: 20, occupied: 720, minT: -20, maxT: -18, liveT: -19.1, hum: 75 },
+    { id: 'RNJ-CH2', facilityId: 'PNQ-RNJ-02', code: 'RN-02', name: 'IQF Poultry & Seafood',  zone: 'DEEP_FROZEN', usable: 900, blocked: 20, occupied: 690, minT: -25, maxT: -18, liveT: -22.4, hum: 70 },
+    { id: 'BRM-CH1', facilityId: 'PNQ-BRM-03', code: 'BM-01', name: 'Processing Potatoes A',  zone: 'CHILLED',     usable: 850, blocked: 15, occupied: 680, minT: 2,   maxT: 4,   liveT: 3.1,  hum: 87 },
+    { id: 'BRM-CH2', facilityId: 'PNQ-BRM-03', code: 'BM-02', name: 'Onions & Agro Produce',  zone: 'CHILLED',     usable: 800, blocked: 15, occupied: 610, minT: 0,   maxT: 2,   liveT: 1.2,  hum: 72 },
+    { id: 'TLG-CH1', facilityId: 'PNQ-TLG-04', code: 'TL-01', name: 'Pharma & Vaccines 2-8C', zone: 'CUSTOM',      usable: 540, blocked: 10, occupied: 410, minT: 2,   maxT: 8,   liveT: 4.6,  hum: 54 },
+    { id: 'TLG-CH2', facilityId: 'PNQ-TLG-04', code: 'TL-02', name: 'Cut Roses & Gerbera',    zone: 'CHILLED',     usable: 540, blocked: 10, occupied: 380, minT: 1,   maxT: 4,   liveT: 2.3,  hum: 93 },
+    { id: 'SHR-CH1', facilityId: 'PNQ-SHR-05', code: 'SH-01', name: 'Deep-Frozen Peas & Ice', zone: 'DEEP_FROZEN', usable: 810, blocked: 10, occupied: 615, minT: -24, maxT: -18, liveT: -21.0, hum: 68 },
+    { id: 'HDP-CH1', facilityId: 'PNQ-HDP-06', code: 'HD-01', name: 'Urban Q-Comm Chilled',   zone: 'CHILLED',     usable: 540, blocked: 10, occupied: 420, minT: 2,   maxT: 6,   liveT: 4.1,  hum: 84 },
+  ],
+
+  verticals: [
+    { code: 'V01', nameEn: 'Facility Ownership & Ops',   nameMr: 'शीतगृह मालकी व संचालन',  rev:  2100000, direct:  850000, opex:  320000 },
+    { code: 'V02', nameEn: 'Storage Rental & Warehse',   nameMr: 'साठवणूक भाडे व गोदाम',    rev: 16400000, direct: 6800000, opex: 2950000 },
+    { code: 'V03', nameEn: 'Pallet, Crate & Space Rent', nameMr: 'पॅलेट व क्रेट भाडे',      rev:  1950000, direct:  620000, opex:  280000 },
+    { code: 'V04', nameEn: 'Inward & Outward Handling',  nameMr: 'आवक-जावक हाताळणी',        rev:  3600000, direct: 1850000, opex:  510000 },
+    { code: 'V05', nameEn: 'Pre-Cooling & Blast Freeze', nameMr: 'प्री-कूलिंग व ब्लास्ट',  rev:  2900000, direct: 1380000, opex:  420000 },
+    { code: 'V06', nameEn: 'Transportation & Logistics', nameMr: 'वाहतूक व लॉजिस्टिक्स',    rev:  3450000, direct: 2150000, opex:  480000 },
+    { code: 'V07', nameEn: 'Equipment Sales',            nameMr: 'उपकरणे विक्री',           rev:  1250000, direct:  840000, opex:  140000 },
+    { code: 'V08', nameEn: 'Refrigeration Supply/Inst',  nameMr: 'रेफ्रिजरेशन उभारणी',      rev:  1850000, direct: 1120000, opex:  260000 },
+    { code: 'V09', nameEn: 'EPC & Turnkey Projects',     nameMr: 'ईपीसी व टर्नकी प्रकल्प',  rev:  3100000, direct: 1980000, opex:  440000 },
+    { code: 'V10', nameEn: 'IoT, Automation & Tech',     nameMr: 'आयओटी व ऑटोमेशन',         rev:   850000, direct:  360000, opex:  180000 },
+    { code: 'V11', nameEn: 'AMC & Maintenance Services', nameMr: 'एएमसी व देखभाल सेवा',     rev:  1550000, direct:  640000, opex:  290000 },
+    { code: 'V12', nameEn: 'Consultancy & Technical',    nameMr: 'सल्लागार व तांत्रिक सेवा', rev:   850000, direct:  220000, opex:  160000 },
+  ],
+
+  customers: [
+    { id: 'CUST-001', name: 'Indrayani Fresh Exports Pvt Ltd', type: 'B2B', creditLimit: 800000, currentAr: 240000, d1_30: 110000, d31_60: 85000, d61_90: 45000, d90p: 0 },
+    { id: 'CUST-002', name: 'Katraj Dairy Cooperative',        type: 'B2B', creditLimit: 1200000, currentAr: 410000, d1_30: 190000, d31_60: 0,     d61_90: 0,     d90p: 0 },
+    { id: 'CUST-003', name: 'Pune Pharma Distributors',        type: 'B2B', creditLimit: 600000, currentAr: 185000, d1_30: 65000,  d31_60: 95000, d61_90: 0,     d90p: 62000 },
+    { id: 'CUST-004', name: 'Khed Farmers FPO',                type: 'B2C', creditLimit: 150000, currentAr: 42000,  d1_30: 28000,  d31_60: 18000, d61_90: 0,     d90p: 0 },
+  ],
+
+  products: [
+    { id: 'PRD-GRP-01', nameEn: 'Thompson Seedless Grapes',   nameMr: 'थॉम्पसन द्राक्षे',      rule: 'FEFO', mtPerPallet: 0.90 },
+    { id: 'PRD-DRY-01', nameEn: 'Bulk White Butter (20kg)',   nameMr: 'पांढरे लोणी (२० किलो)', rule: 'FEFO', mtPerPallet: 1.00 },
+    { id: 'PRD-POT-01', nameEn: 'Processing Potatoes',        nameMr: 'प्रक्रिया बटाटा',       rule: 'FIFO', mtPerPallet: 1.00 },
+    { id: 'PRD-PHR-01', nameEn: 'Cold-Chain Vaccines (2-8C)', nameMr: 'लस साठा (२-८ अंश)',     rule: 'FEFO', mtPerPallet: 0.40 },
+  ],
+
+  lots: [
+    { lotNo: 'LOT-2026-00101', facilityId: 'PNQ-CHK-01', chamberId: 'CHK-CH1', customerId: 'CUST-001', productId: 'PRD-GRP-01', currentMt: 45, receivedAt: '2026-11-18', expiryDate: '2027-01-04' }, // 9d left!
+    { lotNo: 'LOT-2026-00108', facilityId: 'PNQ-CHK-01', chamberId: 'CHK-CH1', customerId: 'CUST-001', productId: 'PRD-GRP-01', currentMt: 65, receivedAt: '2026-12-02', expiryDate: '2027-01-22' },
+    { lotNo: 'LOT-2026-00112', facilityId: 'PNQ-CHK-01', chamberId: 'CHK-CH1', customerId: 'CUST-001', productId: 'PRD-GRP-01', currentMt: 80, receivedAt: '2026-11-10', expiryDate: '2027-02-15' },
+    { lotNo: 'LOT-2026-00115', facilityId: 'PNQ-CHK-01', chamberId: 'CHK-CH3', customerId: 'CUST-002', productId: 'PRD-DRY-01', currentMt: 90, receivedAt: '2026-10-20', expiryDate: '2027-01-08' }, // 13d left!
+    { lotNo: 'LOT-2026-00119', facilityId: 'PNQ-RNJ-02', chamberId: 'RNJ-CH1', customerId: 'CUST-002', productId: 'PRD-DRY-01', currentMt: 140, receivedAt: '2026-11-28', expiryDate: '2027-04-30' },
+    { lotNo: 'LOT-2026-00124', facilityId: 'PNQ-BRM-03', chamberId: 'BRM-CH1', customerId: 'CUST-004', productId: 'PRD-POT-01', currentMt: 210, receivedAt: '2026-10-05', expiryDate: '2027-05-15' },
+    { lotNo: 'LOT-2026-00129', facilityId: 'PNQ-TLG-04', chamberId: 'TLG-CH1', customerId: 'CUST-003', productId: 'PRD-PHR-01', currentMt: 32, receivedAt: '2026-11-15', expiryDate: '2027-01-03' }, // 8d left!
+  ],
+
+  ledger: [
+    { ts: '2026-12-26 09:15', facilityId: 'PNQ-CHK-01', lotNo: 'LOT-2026-00108', type: 'INWARD',  deltaMt: +65, runningMt: 65,  ref: 'GRN-2026-00108', note: 'Weighment verified (MH12PQ4412)' },
+    { ts: '2026-12-26 11:40', facilityId: 'PNQ-CHK-01', lotNo: 'LOT-2026-00115', type: 'INWARD',  deltaMt: +90, runningMt: 90,  ref: 'GRN-2026-00115', note: 'Frozen butter batch B-44' },
+    { ts: '2026-12-26 14:20', facilityId: 'PNQ-TLG-04', lotNo: 'LOT-2026-00129', type: 'INWARD',  deltaMt: +32, runningMt: 32,  ref: 'GRN-2026-00129', note: 'Pharma 2-8C validated receipt' },
+  ],
+
+  approvals: [
+    { id: 'APR-101', module: 'DISCOUNT',       ref: 'QTN-2026-0042 (v2)', facility: 'PNQ-CHK-01', amount: 640000, requiredRole: 'FINANCE',     requester: 'Sales Executive', summary: '8.5% volume discount (>5% threshold) for Indrayani Fresh 200 MT annual contract', status: 'PENDING' },
+    { id: 'APR-102', module: 'PURCHASE_ORDER', ref: 'PO-2026-00118',      facility: 'PNQ-RNJ-02', amount: 285000, requiredRole: 'SUPER_ADMIN', requester: 'Maint Lead',      summary: 'Bitzer Screw Compressor Overhaul Kit & Ammonia Valves (>₹2L slab)', status: 'PENDING' },
+  ],
+
+  auditLog: [
+    { ts: '2026-12-26 09:00', user: 'Abhijit Owner (Demo)', action: 'AUTH_LOGIN_SUCCESS', entity: 'session', detail: 'Authenticated via JWT + RBAC (Pune 9,000 MT Demo)' },
+    { ts: '2026-12-26 16:05', user: 'System Quality Engine', action: 'TEMP_BREACH_CAPA_OPENED', entity: 'CHK-CH3', detail: 'CRITICAL: Chakan CH-03 recorded -15.6°C vs [-20°C, -18°C]. CAPA-2026-00019 opened.' },
+  ],
+
+  assistantMsgs: [
+    { sender: 'ai', text: 'Namaskar! I am the RBAC-scoped CSBMS AI Business Assistant. Ask me about expiring FEFO lots, revenue forecasts, energy optimisation, or facility capacity. All consequential actions require human approval.' }
+  ],
+};
+
+// =========================================================================
+// 3. HELPERS
+// =========================================================================
+function t(key) { return I18N[STATE.lang][key] || I18N.en[key] || key; }
+function inr(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+function esc(s) { return String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+function daysUntil(dateStr) {
+  const base = new Date('2026-12-26T00:00:00Z');
+  return Math.round((new Date(dateStr + 'T00:00:00Z') - base) / 86400000);
+}
+function nowStamp() {
+  const d = new Date();
+  return `2026-12-26 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function getAllowedFacilities() {
+  const roleCfg = ROLES[STATE.role];
+  return roleCfg.allFacilities
+    ? STATE.facilities
+    : STATE.facilities.filter(f => roleCfg.facilityIds.includes(f.id));
+}
+
+function getFilteredFacilities() {
+  const allowed = getAllowedFacilities();
+  if (STATE.selectedFacility === 'ALL') return allowed;
+  return allowed.filter(f => f.id === STATE.selectedFacility);
+}
+
+function getFacilityOccupied(facId) {
+  return STATE.chambers.filter(c => c.facilityId === facId).reduce((s, c) => s + Number(c.occupied), 0);
+}
+
+function addAudit(action, entity, detail) {
+  STATE.auditLog.unshift({ ts: nowStamp(), user: ROLES[STATE.role].label, action, entity, detail });
+}
+
+function destroyCharts() {
+  Object.values(STATE.charts).forEach(ch => { try { ch.destroy(); } catch {} });
+  STATE.charts = {};
+}
+
+// =========================================================================
+// 4. SHELL & NAVIGATION RENDERER
+// =========================================================================
+function renderChrome() {
+  document.getElementById('demo-banner').textContent = t('demo.banner');
+  const roleCfg = ROLES[STATE.role];
+  if (!roleCfg.tabs.includes(STATE.activeTab)) STATE.activeTab = roleCfg.tabs[0];
+
+  const pendingCount = STATE.approvals.filter(a => a.status === 'PENDING').length;
+  const navDefs = [
+    { id: 'executive', key: 'nav.executive' },
+    { id: 'chambers',  key: 'nav.chambers' },
+    { id: 'dispatch',  key: 'nav.dispatch' },
+    { id: 'finance',   key: 'nav.finance' },
+    { id: 'ai',        key: 'nav.ai' },
+    { id: 'approvals', key: 'nav.approvals', badge: pendingCount },
+  ];
+
+  const navEl = document.getElementById('sidebar-nav');
+  navEl.innerHTML = navDefs
+    .filter(n => roleCfg.tabs.includes(n.id))
+    .map(n => `
+      <button class="nav-item ${STATE.activeTab === n.id ? 'active' : ''}" data-tab="${n.id}">
+        <span>${esc(t(n.key))}</span>
+        ${n.badge ? `<span class="nav-pill">${n.badge}</span>` : ''}
+      </button>
+    `).join('');
+
+  navEl.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      STATE.activeTab = btn.dataset.tab;
+      document.getElementById('sidebar').classList.remove('open');
+      renderAll();
+    });
+  });
+
+  // Facility dropdown scoped strictly to RBAC role
+  const allowed = getAllowedFacilities();
+  const facSel = document.getElementById('facility-filter');
+  if (STATE.selectedFacility !== 'ALL' && !allowed.some(f => f.id === STATE.selectedFacility)) {
+    STATE.selectedFacility = allowed.length === 1 ? allowed[0].id : 'ALL';
+  }
+  facSel.innerHTML = (allowed.length > 1 ? `<option value="ALL">${esc(t('filter.allFacilities'))} (${allowed.length})</option>` : '') +
+    allowed.map(f => `<option value="${f.id}">${f.id} — ${esc(STATE.lang === 'mr' ? f.nameMr : f.nameEn)}</option>`).join('');
+  facSel.value = STATE.selectedFacility;
+
+  document.getElementById('rbac-summary').innerHTML =
+    `<strong>${esc(roleCfg.label)}</strong><br/>Scope: ${roleCfg.allFacilities ? 'All 6 Pune Facilities' : roleCfg.facilityIds.join(', ')}`;
+  document.getElementById('page-title').textContent = t('nav.' + STATE.activeTab);
+}
+
+// =========================================================================
+// 5. VIEW 1: EXECUTIVE DASHBOARD
+// =========================================================================
+function renderExecutive(root) {
+  const facs = getFilteredFacilities();
+  const facIds = new Set(facs.map(f => f.id));
+
+  const totals = facs.reduce((acc, f) => {
+    const occ = getFacilityOccupied(f.id);
+    acc.installed += f.installed;
+    acc.usable += f.usable;
+    acc.occupied += occ;
+    acc.available += Math.max(0, f.usable - occ - f.blocked);
+    acc.revenue += f.revenue;
+    acc.energy += f.energyCost;
+    return acc;
+  }, { installed: 0, usable: 0, occupied: 0, available: 0, revenue: 0, energy: 0 });
+
+  const utilPct = totals.usable > 0 ? ((totals.occupied / totals.usable) * 100).toFixed(1) : '0.0';
+  const energyPerMt = totals.occupied > 0 ? Math.round(totals.energy / totals.occupied) : 0;
+  const totalAr = STATE.customers.reduce((s, c) => s + c.currentAr + c.d1_30 + c.d31_60 + c.d61_90 + c.d90p, 0);
+  const collected = Math.round(totals.revenue * 0.89);
+
+  const expiringLots = STATE.lots
+    .filter(l => facIds.has(l.facilityId) && l.currentMt > 0 && daysUntil(l.expiryDate) <= 15)
+    .sort((a, b) => daysUntil(a.expiryDate) - daysUntil(b.expiryDate));
+  const breachChambers = STATE.chambers.filter(c => facIds.has(c.facilityId) && (c.liveT < c.minT || c.liveT > c.maxT));
+
+  root.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">${esc(t('kpi.revenue'))}</span>
+        <span class="kpi-value">${inr(totals.revenue)}</span>
+        <span class="kpi-sub">12 Verticals Consolidated</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">${esc(t('kpi.collected'))}</span>
+        <span class="kpi-value">${inr(collected)}</span>
+        <span class="kpi-sub">89.0% Collection Efficiency</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">${esc(t('kpi.outstanding'))}</span>
+        <span class="kpi-value">${inr(totalAr)}</span>
+        <span class="kpi-sub">₹1.07L overdue &gt;60 days</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">${esc(t('kpi.utilisation'))}</span>
+        <span class="kpi-value">${utilPct}%</span>
+        <span class="kpi-sub">${totals.occupied.toLocaleString('en-IN')} / ${totals.usable.toLocaleString('en-IN')} Usable MT (${totals.installed.toLocaleString('en-IN')} Installed)</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">${esc(t('kpi.energyMt'))}</span>
+        <span class="kpi-value">${inr(energyPerMt)}/MT</span>
+        <span class="kpi-sub">Denominator: Avg Occupied MT</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">${esc(t('sec.facilityCap'))}</span></div>
+        <div style="height:260px;"><canvas id="chart-fac-cap"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">${esc(t('sec.verticalRev'))}</span></div>
+        <div style="height:260px;"><canvas id="chart-vert-rev"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.facilityPerf'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Facility</th><th>Type</th>
+              <th class="num">Installed MT</th><th class="num">Usable MT</th>
+              <th class="num">Occupied MT</th><th class="num">Available MT</th>
+              <th class="num">Util %</th><th class="num">Revenue (₹)</th><th class="num">Energy / MT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${facs.map(f => {
+              const occ = getFacilityOccupied(f.id);
+              const avail = Math.max(0, f.usable - occ - f.blocked);
+              const u = ((occ / f.usable) * 100).toFixed(1);
+              return `<tr>
+                <td><strong>${f.id}</strong> — ${esc(STATE.lang === 'mr' ? f.nameMr : f.nameEn)}</td>
+                <td><span class="badge badge-INFO">${f.ownership}</span></td>
+                <td class="num">${f.installed.toLocaleString('en-IN')}</td>
+                <td class="num">${f.usable.toLocaleString('en-IN')}</td>
+                <td class="num">${occ.toLocaleString('en-IN')}</td>
+                <td class="num">${avail.toLocaleString('en-IN')}</td>
+                <td class="num"><strong>${u}%</strong></td>
+                <td class="num">${inr(f.revenue)}</td>
+                <td class="num">${inr(Math.round(f.energyCost / Math.max(1, occ)))}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.alerts'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Severity</th><th>Category</th><th>Reference</th><th>Detail</th></tr></thead>
+          <tbody>
+            ${breachChambers.map(c => `
+              <tr>
+                <td><span class="badge badge-CRIT">CRITICAL</span></td>
+                <td>TEMP BREACH</td>
+                <td>${c.facilityId} / ${c.code}</td>
+                <td>Live ${c.liveT}°C outside allowed [${c.minT}°C, ${c.maxT}°C] — Auto CAPA opened</td>
+              </tr>
+            `).join('')}
+            ${expiringLots.map(l => {
+              const p = STATE.products.find(x => x.id === l.productId);
+              const d = daysUntil(l.expiryDate);
+              return `<tr>
+                <td><span class="badge ${d <= 10 ? 'badge-CRIT' : 'badge-WARN'}">FEFO RISK</span></td>
+                <td>LOT EXPIRY</td>
+                <td>${l.lotNo} (${l.facilityId})</td>
+                <td>${esc(STATE.lang === 'mr' ? p.nameMr : p.nameEn)} — ${l.currentMt} MT expires in <strong>${d} days</strong> (${l.expiryDate})</td>
+              </tr>`;
+            }).join('')}
+            <tr>
+              <td><span class="badge badge-WARN">OVERDUE AR</span></td>
+              <td>RECEIVABLES</td>
+              <td>Pune Pharma Distributors</td>
+              <td>₹62,000 overdue &gt;90 days — Credit review recommended</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  if (window.Chart) {
+    STATE.charts.facCap = new Chart(document.getElementById('chart-fac-cap'), {
+      type: 'bar',
+      data: {
+        labels: facs.map(f => f.id.replace('PNQ-','')),
+        datasets: [
+          { label: 'Occupied MT',  data: facs.map(f => getFacilityOccupied(f.id)), backgroundColor: '#1d4ed8' },
+          { label: 'Available MT', data: facs.map(f => Math.max(0, f.usable - getFacilityOccupied(f.id) - f.blocked)), backgroundColor: '#10b981' },
+          { label: 'Blocked MT',   data: facs.map(f => f.blocked), backgroundColor: '#f59e0b' },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+    });
+
+    STATE.charts.vertRev = new Chart(document.getElementById('chart-vert-rev'), {
+      type: 'bar',
+      data: {
+        labels: STATE.verticals.map(v => v.code),
+        datasets: [{
+          label: 'Revenue (₹ Lakhs)',
+          data: STATE.verticals.map(v => Number((v.rev / 100000).toFixed(1))),
+          backgroundColor: '#0284c7',
+          borderRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+// =========================================================================
+// 6. VIEW 2: CHAMBER OCCUPANCY & TRANSACTIONAL INWARD ALLOCATION
+// =========================================================================
+function renderChambers(root) {
+  const facs = getFilteredFacilities();
+  const facIds = new Set(facs.map(f => f.id));
+  const chambers = STATE.chambers.filter(c => facIds.has(c.facilityId));
+  const canOverride = ROLES[STATE.role].canOverride;
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${esc(t('sec.inwardForm'))}</span>
+        <span class="muted">Enforces usable − blocked capacity ceiling</span>
+      </div>
+      <div id="inward-feedback"></div>
+      <form id="inward-form" class="form-grid">
+        <label class="field">
+          <span>Chamber</span>
+          <select id="inw-chamber" required>
+            ${chambers.map(c => {
+              const avail = Math.max(0, c.usable - c.occupied - c.blocked);
+              return `<option value="${c.id}">${c.facilityId} / ${c.code} (${avail} MT avail)</option>`;
+            }).join('')}
+          </select>
+        </label>
+        <label class="field">
+          <span>Customer</span>
+          <select id="inw-customer">${STATE.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+        </label>
+        <label class="field">
+          <span>Product / Commodity</span>
+          <select id="inw-product">${STATE.products.map(p => `<option value="${p.id}">${esc(STATE.lang === 'mr' ? p.nameMr : p.nameEn)} (${p.rule})</option>`).join('')}</select>
+        </label>
+        <label class="field">
+          <span>Net Weighment (MT)</span>
+          <input id="inw-mt" type="number" min="1" step="0.5" value="25" required />
+        </label>
+        <label class="field">
+          <span>Expiry Date</span>
+          <input id="inw-expiry" type="date" value="2027-02-28" required />
+        </label>
+        <label class="field">
+          <span>Override Reason ${canOverride ? '(if > avail)' : '(No Override Perm)'}</span>
+          <input id="inw-override" type="text" placeholder="${canOverride ? 'Optional unless exceeding limit' : 'Requires Owner / Facility Mgr'}" ${canOverride ? '' : 'disabled'} />
+        </label>
+        <div>
+          <button type="submit" class="btn btn-primary">Post Inward Receipt</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.chamberGrid'))} (${chambers.length})</span></div>
+      <div class="grid-3">
+        ${chambers.map(c => {
+          const avail = Math.max(0, c.usable - c.occupied - c.blocked);
+          const pct = Math.min(100, (c.occupied / c.usable) * 100);
+          const isBreach = c.liveT < c.minT || c.liveT > c.maxT;
+          const barClass = pct >= 95 ? 'full' : pct >= 80 ? 'high' : '';
+          return `
+            <div class="chamber-card ${isBreach ? 'breach' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${c.facilityId} · ${c.code}</strong>
+                <span class="badge badge-${c.zone}">${c.zone}</span>
+              </div>
+              <div class="muted">${esc(c.name)}</div>
+              <div class="progress-track"><div class="progress-fill ${barClass}" style="width:${pct.toFixed(1)}%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+                <span>Occupied: <strong>${c.occupied} MT</strong> (${pct.toFixed(0)}%)</span>
+                <span>Avail: <strong>${avail} MT</strong></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">
+                <span>Temp: <strong style="color:${isBreach ? 'var(--danger)' : 'var(--success)'}">${c.liveT}°C</strong> (Limit ${c.minT}..${c.maxT}°C)</span>
+                <span>RH: ${c.hum}%</span>
+              </div>
+              ${isBreach ? `<div style="font-size:11.5px;color:var(--danger);font-weight:700;">CRITICAL TEMP BREACH — CAPA ACTIVE</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('inward-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('inward-feedback');
+    const chamber = STATE.chambers.find(c => c.id === document.getElementById('inw-chamber').value);
+    const mt = Number(document.getElementById('inw-mt').value);
+    const overrideReason = document.getElementById('inw-override').value.trim();
+    const avail = chamber.usable - chamber.occupied - chamber.blocked;
+
+    if (mt > avail) {
+      if (!ROLES[STATE.role].canOverride || overrideReason.length < 5) {
+        fb.innerHTML = `<div class="alert-box alert-error"><strong>422 CAPACITY_EXCEEDED:</strong> Chamber ${chamber.code} has only ${Math.max(0, avail)} MT available (requested ${mt} MT). ${ROLES[STATE.role].canOverride ? 'Provide an override reason (>=5 chars) to proceed.' : 'Current role lacks capacity.override permission.'}</div>`;
+        return;
+      }
+    }
+
+    chamber.occupied = Number((chamber.occupied + mt).toFixed(2));
+    const lotNo = `LOT-2026-00${Math.floor(200 + Math.random() * 799)}`;
+    const custId = document.getElementById('inw-customer').value;
+    const prodId = document.getElementById('inw-product').value;
+    const expiryDate = document.getElementById('inw-expiry').value;
+
+    STATE.lots.push({ lotNo, facilityId: chamber.facilityId, chamberId: chamber.id, customerId: custId, productId: prodId, currentMt: mt, receivedAt: '2026-12-26', expiryDate });
+    STATE.ledger.unshift({
+      ts: nowStamp(), facilityId: chamber.facilityId, lotNo, type: 'INWARD', deltaMt: +mt, runningMt: mt,
+      ref: 'GRN-' + lotNo.slice(-5), note: mt > avail ? `CAPACITY OVERRIDE: ${overrideReason}` : 'Standard inward weighment'
+    });
+    addAudit(mt > avail ? 'INWARD_WITH_CAPACITY_OVERRIDE' : 'INWARD_RECEIPT_CREATED', lotNo, `${mt} MT allocated to ${chamber.code}`);
+    renderAll();
+    document.getElementById('inward-feedback').innerHTML = `<div class="alert-box alert-success">Posted ${mt} MT into ${chamber.code} as <strong>${lotNo}</strong>. Chamber occupancy & immutable stock ledger updated.</div>`;
+  });
+}
+
+// =========================================================================
+// 7. VIEW 3: FIFO / FEFO DISPATCH ENGINE & IMMUTABLE LEDGER
+// =========================================================================
+function renderDispatch(root) {
+  const facIds = new Set(getFilteredFacilities().map(f => f.id));
+  const activeLots = STATE.lots.filter(l => facIds.has(l.facilityId) && l.currentMt > 0);
+  const ledgerRows = STATE.ledger.filter(r => facIds.has(r.facilityId));
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${esc(t('sec.dispatchSim'))}</span>
+        <span class="muted">Deterministic lot locking & auto-deduction</span>
+      </div>
+      <div id="dispatch-feedback"></div>
+      <form id="dispatch-form" class="form-grid">
+        <label class="field">
+          <span>Customer</span>
+          <select id="dsp-customer">${STATE.customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+        </label>
+        <label class="field">
+          <span>Product</span>
+          <select id="dsp-product">${STATE.products.map(p => `<option value="${p.id}">${esc(STATE.lang === 'mr' ? p.nameMr : p.nameEn)}</option>`).join('')}</select>
+        </label>
+        <label class="field">
+          <span>Dispatch Rule</span>
+          <select id="dsp-rule">
+            <option value="FEFO">FEFO (First Expired, First Out)</option>
+            <option value="FIFO">FIFO (First In, First Out)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Dispatch Qty (MT)</span>
+          <input id="dsp-mt" type="number" min="1" step="0.5" value="60" required />
+        </label>
+        <div>
+          <button type="submit" class="btn btn-primary">Post Outward Dispatch</button>
+        </div>
+      </form>
+      <div id="dsp-preview" class="alert-box alert-info" style="margin-top:12px;margin-bottom:0;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Active Stock Lots (${activeLots.length})</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Lot No</th><th>Facility / Chamber</th><th>Customer</th><th>Product</th><th>Received</th><th>Expiry</th><th class="num">Balance MT</th></tr></thead>
+          <tbody>
+            ${activeLots.map(l => {
+              const ch = STATE.chambers.find(c => c.id === l.chamberId);
+              const cu = STATE.customers.find(c => c.id === l.customerId);
+              const pr = STATE.products.find(p => p.id === l.productId);
+              return `<tr>
+                <td><strong>${l.lotNo}</strong></td>
+                <td>${l.facilityId} / ${ch?.code || '-'}</td>
+                <td>${esc(cu?.name)}</td>
+                <td>${esc(STATE.lang === 'mr' ? pr?.nameMr : pr?.nameEn)}</td>
+                <td>${l.receivedAt}</td>
+                <td>${l.expiryDate} (${daysUntil(l.expiryDate)}d)</td>
+                <td class="num"><strong>${l.currentMt} MT</strong></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.ledger'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Timestamp</th><th>Facility</th><th>Lot No</th><th>Movement</th><th class="num">Delta MT</th><th class="num">Running Lot MT</th><th>Ref / Notes</th></tr></thead>
+          <tbody>
+            ${ledgerRows.map(r => `
+              <tr>
+                <td>${r.ts}</td>
+                <td>${r.facilityId}</td>
+                <td><strong>${r.lotNo}</strong></td>
+                <td><span class="badge badge-${r.type}">${r.type}</span></td>
+                <td class="num">${r.deltaMt > 0 ? '+' + r.deltaMt : r.deltaMt}</td>
+                <td class="num">${r.runningMt}</td>
+                <td>${esc(r.ref)} — ${esc(r.note)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  function computePicks() {
+    const custId = document.getElementById('dsp-customer').value;
+    const prodId = document.getElementById('dsp-product').value;
+    const rule = document.getElementById('dsp-rule').value;
+    const reqMt = Number(document.getElementById('dsp-mt').value || 0);
+
+    const eligible = activeLots
+      .filter(l => l.customerId === custId && l.productId === prodId)
+      .sort((a, b) => rule === 'FEFO'
+        ? a.expiryDate.localeCompare(b.expiryDate) || a.receivedAt.localeCompare(b.receivedAt)
+        : a.receivedAt.localeCompare(b.receivedAt));
+
+    let rem = reqMt;
+    const picks = [];
+    for (const lot of eligible) {
+      if (rem <= 0) break;
+      const take = Math.min(lot.currentMt, rem);
+      picks.push({ lot, take });
+      rem = Number((rem - take).toFixed(2));
+    }
+    return { picks, rem, rule, reqMt };
+  }
+
+  function updatePreview() {
+    const { picks, rem, rule } = computePicks();
+    const box = document.getElementById('dsp-preview');
+    if (picks.length === 0) {
+      box.innerHTML = `No active lots found for selected Customer + Product in authorised facilities.`;
+    } else if (rem > 0) {
+      box.innerHTML = `<strong>Insufficient Stock:</strong> Short by ${rem} MT. Available across eligible lots: ${picks.reduce((s, p) => s + p.take, 0)} MT.`;
+    } else {
+      box.innerHTML = `<strong>${rule} Allocation Plan:</strong> ` +
+        picks.map(p => `${p.lot.lotNo} (Take <strong>${p.take} MT</strong>; Exp ${p.lot.expiryDate}, Rec ${p.lot.receivedAt})`).join(' &rarr; ');
+    }
+  }
+
+  ['dsp-customer', 'dsp-product', 'dsp-rule', 'dsp-mt'].forEach(id => {
+    document.getElementById(id).addEventListener('change', updatePreview);
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+  updatePreview();
+
+  document.getElementById('dispatch-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { picks, rem, rule, reqMt } = computePicks();
+    const fb = document.getElementById('dispatch-feedback');
+    if (picks.length === 0 || rem > 0) {
+      fb.innerHTML = `<div class="alert-box alert-error"><strong>422 INSUFFICIENT_STOCK:</strong> Cannot dispatch ${reqMt} MT (short by ${rem} MT).</div>`;
+      return;
+    }
+
+    const dspNo = `DSP-2026-00${Math.floor(400 + Math.random() * 599)}`;
+    for (const p of picks) {
+      p.lot.currentMt = Number((p.lot.currentMt - p.take).toFixed(2));
+      const ch = STATE.chambers.find(c => c.id === p.lot.chamberId);
+      if (ch) ch.occupied = Math.max(0, Number((ch.occupied - p.take).toFixed(2)));
+      STATE.ledger.unshift({
+        ts: nowStamp(), facilityId: p.lot.facilityId, lotNo: p.lot.lotNo, type: 'OUTWARD',
+        deltaMt: -p.take, runningMt: p.lot.currentMt, ref: dspNo, note: `${rule} dispatch`
+      });
+    }
+    addAudit('OUTWARD_DISPATCH_POSTED', dspNo, `${reqMt} MT dispatched via ${rule} across ${picks.length} lot(s)`);
+    renderAll();
+    document.getElementById('dispatch-feedback').innerHTML = `<div class="alert-box alert-success">Posted <strong>${dspNo}</strong> (${reqMt} MT via ${rule}). Lot balances, chamber capacities & immutable ledger updated.</div>`;
+  });
+}
+
+// =========================================================================
+// 8. VIEW 4: FINANCE, MULTI-DIMENSIONAL P&L & TALLY XML EXPORT
+// =========================================================================
+function renderFinance(root) {
+  let rev = 0, direct = 0, opex = 0, label = 'Consolidated Organisation (All 6 Facilities / 12 Verticals)';
+  if (STATE.pnlDimension === 'CONSOLIDATED') {
+    STATE.verticals.forEach(v => { rev += v.rev; direct += v.direct; opex += v.opex; });
+  } else if (STATE.pnlDimension.startsWith('FAC:')) {
+    const f = STATE.facilities.find(x => x.id === STATE.pnlDimension.slice(4));
+    rev = f.revenue; direct = f.directCost; opex = f.opex;
+    label = `${f.id} — ${f.nameEn}`;
+  } else if (STATE.pnlDimension.startsWith('VERT:')) {
+    const v = STATE.verticals.find(x => x.code === STATE.pnlDimension.slice(5));
+    rev = v.rev; direct = v.direct; opex = v.opex;
+    label = `${v.code} — ${v.nameEn}`;
+  }
+
+  const variable = Math.round(direct * 1.12);
+  const grossProfit = rev - direct;
+  const contribMargin = rev - variable;
+  const ebitda = grossProfit - opex;
+  const dep = Math.round(rev * 0.045);
+  const interest = Math.round(rev * 0.02);
+  const tax = Math.max(0, Math.round((ebitda - dep - interest) * 0.25));
+  const netProfit = ebitda - dep - interest - tax;
+  const ebitdaPct = rev > 0 ? ((ebitda / rev) * 100).toFixed(1) : '0.0';
+  const netPct = rev > 0 ? ((netProfit / rev) * 100).toFixed(1) : '0.0';
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${esc(t('sec.pnl'))}</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="pnl-dim">
+            <option value="CONSOLIDATED">Consolidated Organisation</option>
+            <optgroup label="By Facility">
+              ${STATE.facilities.map(f => `<option value="FAC:${f.id}">${f.id} — ${esc(f.nameEn)}</option>`).join('')}
+            </optgroup>
+            <optgroup label="By Business Vertical (V01–V12)">
+              ${STATE.verticals.map(v => `<option value="VERT:${v.code}">${v.code} — ${esc(v.nameEn)}</option>`).join('')}
+            </optgroup>
+          </select>
+          <button id="btn-tally-xml" class="btn btn-secondary btn-sm">Export TallyPrime XML</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <p class="muted" style="margin-bottom:8px;">Scope: <strong>${esc(label)}</strong></p>
+          <div class="pnl-row"><span>Billed Revenue (Excl. GST)</span><strong class="num">${inr(rev)}</strong></div>
+          <div class="pnl-row"><span>Less: Direct Costs (Power, Handling, Direct Freight)</span><span class="num">(${inr(direct)})</span></div>
+          <div class="pnl-row total"><span>Gross Profit</span><span class="num">${inr(grossProfit)}</span></div>
+          <div class="pnl-row"><span>Contribution Margin (Revenue − Variable Cost)</span><span class="num">${inr(contribMargin)}</span></div>
+          <div class="pnl-row"><span>Less: Operating Expenses (Lease, Admin, Staff)</span><span class="num">(${inr(opex)})</span></div>
+          <div class="pnl-row total"><span>EBITDA (${ebitdaPct}% Margin)</span><span class="num" style="color:var(--primary)">${inr(ebitda)}</span></div>
+          <div class="pnl-row"><span>Less: Depreciation, Interest &amp; Est. Tax</span><span class="num">(${inr(dep + interest + tax)})</span></div>
+          <div class="pnl-row total"><span>Net Profit (${netPct}% Margin)</span><span class="num" style="color:var(--success)">${inr(netProfit)}</span></div>
+        </div>
+        <div>
+          <p class="muted" style="margin-bottom:8px;"><strong>Receivables Ageing Distribution (₹)</strong></p>
+          <div style="height:260px;"><canvas id="chart-ar-ageing"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.ageing'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Customer</th><th>Type</th><th class="num">Current</th><th class="num">1–30d</th><th class="num">31–60d</th><th class="num">61–90d</th><th class="num">90+d</th><th class="num">Total AR</th></tr></thead>
+          <tbody>
+            ${STATE.customers.map(c => {
+              const tot = c.currentAr + c.d1_30 + c.d31_60 + c.d61_90 + c.d90p;
+              return `<tr>
+                <td><strong>${esc(c.name)}</strong></td>
+                <td>${c.type}</td>
+                <td class="num">${inr(c.currentAr)}</td>
+                <td class="num">${inr(c.d1_30)}</td>
+                <td class="num">${inr(c.d31_60)}</td>
+                <td class="num">${inr(c.d61_90)}</td>
+                <td class="num" style="color:${c.d90p > 0 ? 'var(--danger)' : 'inherit'};font-weight:${c.d90p > 0 ? 700 : 400}">${inr(c.d90p)}</td>
+                <td class="num"><strong>${inr(tot)}</strong></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  const dimSel = document.getElementById('pnl-dim');
+  dimSel.value = STATE.pnlDimension;
+  dimSel.addEventListener('change', (e) => { STATE.pnlDimension = e.target.value; renderAll(); });
+
+  document.getElementById('btn-tally-xml').addEventListener('click', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<ENVELOPE>\n  <HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>\n  <BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>Sahyadri Cold-Chain Enterprises (Demo)</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>\n  <REQUESTDATA><TALLYMESSAGE><VOUCHER VCHTYPE="Sales" ACTION="Create"><DATE>20261226</DATE><VOUCHERNUMBER>INV-2026-00088</VOUCHERNUMBER><PARTYLEDGERNAME>Indrayani Fresh Exports Pvt Ltd</PARTYLEDGERNAME><ALLLEDGERENTRIES.LIST><LEDGERNAME>Cold Storage Revenue - V02</LEDGERNAME><AMOUNT>185000.00</AMOUNT></ALLLEDGERENTRIES.LIST><ALLLEDGERENTRIES.LIST><LEDGERNAME>Output CGST</LEDGERNAME><AMOUNT>16650.00</AMOUNT></ALLLEDGERENTRIES.LIST><ALLLEDGERENTRIES.LIST><LEDGERNAME>Output SGST</LEDGERNAME><AMOUNT>16650.00</AMOUNT></ALLLEDGERENTRIES.LIST></VOUCHER></TALLYMESSAGE></REQUESTDATA></IMPORTDATA></BODY>\n</ENVELOPE>`;
+    const blob = new Blob([xml], { type: 'application/xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'csbms_tally_vouchers_20261226.xml'; a.click();
+    URL.revokeObjectURL(url);
+    addAudit('TALLY_XML_EXPORTED', 'accounting', 'Downloaded TallyPrime Sales Vouchers XML');
+  });
+
+  if (window.Chart) {
+    const sums = STATE.customers.reduce((a, c) => [a[0]+c.currentAr, a[1]+c.d1_30, a[2]+c.d31_60, a[3]+c.d61_90, a[4]+c.d90p], [0,0,0,0,0]);
+    STATE.charts.ar = new Chart(document.getElementById('chart-ar-ageing'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Current', '1–30 Days', '31–60 Days', '61–90 Days', '90+ Days'],
+        datasets: [{ data: sums, backgroundColor: ['#15803d', '#0284c7', '#f59e0b', '#ea580c', '#dc2626'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+// =========================================================================
+// 9. VIEW 5: AI FORECASTING & HUMAN-IN-THE-LOOP ASSISTANT
+// =========================================================================
+function renderAi(root) {
+  const isRev = STATE.forecastMetric === 'REVENUE';
+  const labels = ['Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26', 'Dec 26', 'Jan 27 (F)', 'Feb 27 (F)', 'Mar 27 (F)'];
+  const actual = isRev ? [31.2, 33.4, 34.8, 36.5, 38.2, 39.8, null, null, null] : [71.5, 73.2, 74.8, 76.0, 77.4, 78.6, null, null, null];
+  const pred   = isRev ? [null, null, null, null, null, 39.8, 42.1, 44.5, 46.2] : [null, null, null, null, null, 78.6, 81.2, 83.8, 86.0];
+
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${esc(t('sec.aiForecast'))}</span>
+        <select id="ai-metric-sel">
+          <option value="REVENUE">Monthly Billed Revenue (₹ Lakhs)</option>
+          <option value="UTILISATION">Consolidated Facility Utilisation (%)</option>
+        </select>
+      </div>
+      <div style="height:250px;"><canvas id="chart-ai-forecast"></canvas></div>
+      <div class="alert-box alert-info" style="margin-top:12px;margin-bottom:0;">
+        <strong>Model Assumptions &amp; Supporting Data:</strong> Deterministic OLS trend + Pune seasonal grape/potato harvest index (Jan–Mar peak) computed from 6 historical months. Confidence Band: ±10% (MEDIUM confidence). Physical cap enforced at 100% utilisation.
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">${esc(t('sec.aiMaint'))}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Asset / Lever</th><th>Risk / Impact</th><th>Action (Human-in-the-Loop)</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>CMP-CHK-01</strong> (Chakan Screw Comp #1)<br/><span class="muted">4 abnormal amp readings, 8 kg refrigerant top-up</span></td>
+                <td><span class="badge badge-CRIT">CRITICAL 92/100</span></td>
+                <td><button class="btn btn-primary btn-sm" id="btn-propose-pm">Propose PM Approval</button></td>
+              </tr>
+              <tr>
+                <td><strong>APFC Power Factor Correction</strong><br/><span class="muted">Chakan avg PF 0.91 (&lt;0.95 MSEDCL threshold)</span></td>
+                <td><strong style="color:var(--success)">Save ₹14,550/mo</strong></td>
+                <td><button class="btn btn-secondary btn-sm" id="btn-propose-pf">Stage CAPEX Proposal</button></td>
+              </tr>
+              <tr>
+                <td><strong>DG-to-Solar Peak Shift (Ranjangaon)</strong><br/><span class="muted">DG share 24% at ₹26/kWh vs Grid ₹10.5/kWh</span></td>
+                <td><strong style="color:var(--success)">Save ₹68,400/mo</strong></td>
+                <td><span class="badge badge-INFO">Advisory</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="ai-action-fb" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">${esc(t('sec.aiAssistant'))}</span></div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-q="Which lots are expiring in 15 days?">Expiring FEFO lots?</button>
+          <button type="button" class="chip" data-q="Show 3-month revenue forecast">Revenue forecast?</button>
+          <button type="button" class="chip" data-q="What is Chakan capacity status?">Chakan capacity?</button>
+        </div>
+        <div id="assistant-log" class="assistant-log">
+          ${STATE.assistantMsgs.map(m => `<div class="msg msg-${m.sender}">${esc(m.text)}</div>`).join('')}
+        </div>
+        <form id="assistant-form" style="display:flex;gap:8px;">
+          <input id="assistant-input" type="text" placeholder="Ask about expiring lots, forecast, or capacity..." style="flex:1;" required />
+          <button type="submit" class="btn btn-primary">Ask</button>
+        </form>
+      </div>
+    </div>
+  `;
+
+  const mSel = document.getElementById('ai-metric-sel');
+  mSel.value = STATE.forecastMetric;
+  mSel.addEventListener('change', (e) => { STATE.forecastMetric = e.target.value; renderAll(); });
+
+  function stageProposal(title, amount, fac) {
+    const id = 'APR-' + Math.floor(200 + Math.random() * 799);
+    STATE.approvals.unshift({
+      id, module: 'AI_PROPOSAL', ref: id, facility: fac, amount, requiredRole: 'FACILITY_MANAGER',
+      requester: 'AI Governance Engine', summary: `[Human Approval Required] ${title}`, status: 'PENDING'
+    });
+    addAudit('AI_ACTION_PROPOSED_FOR_APPROVAL', id, title);
+    renderChrome();
+    document.getElementById('ai-action-fb').innerHTML = `<div class="alert-box alert-success">Staged <strong>${id}</strong> in the Central Approvals Queue. AI will not execute until a human approves.</div>`;
+  }
+
+  document.getElementById('btn-propose-pm').addEventListener('click', () => stageProposal('Schedule immediate PM inspection for CMP-CHK-01 (Risk 92/100)', 22000, 'PNQ-CHK-01'));
+  document.getElementById('btn-propose-pf').addEventListener('click', () => stageProposal('APFC Capacitor Bank tune-up at Chakan (Est. ₹14.5k/mo savings)', 48000, 'PNQ-CHK-01'));
+
+  function handleQuery(q) {
+    STATE.assistantMsgs.push({ sender: 'user', text: q });
+    const ql = q.toLowerCase();
+    const facIds = new Set(getAllowedFacilities().map(f => f.id));
+    let reply = '';
+    if (ql.includes('expir') || ql.includes('fefo')) {
+      const lots = STATE.lots.filter(l => facIds.has(l.facilityId) && l.currentMt > 0 && daysUntil(l.expiryDate) <= 15);
+      reply = lots.length
+        ? `Found ${lots.length} active lot(s) expiring within 15 days in your authorised facilities: ` + lots.map(l => `${l.lotNo} (${l.currentMt} MT, ${daysUntil(l.expiryDate)}d left)`).join('; ') + '.'
+        : 'No active lots are expiring within 15 days in your authorised facilities.';
+    } else if (ql.includes('forecast') || ql.includes('revenue')) {
+      reply = 'Deterministic 3-month revenue forecast: Jan ₹42.1L, Feb ₹44.5L, Mar ₹46.2L (±10% band, driven by Pune grape & potato seasonal peak).';
+    } else {
+      const facs = getAllowedFacilities();
+      reply = 'Live authorised facility occupancy: ' + facs.map(f => `${f.id}: ${getFacilityOccupied(f.id)}/${f.usable} MT`).join(' | ') + '.';
+    }
+    STATE.assistantMsgs.push({ sender: 'ai', text: reply });
+    renderAll();
+  }
+
+  document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => handleQuery(ch.dataset.q)));
+  document.getElementById('assistant-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('assistant-input');
+    if (inp.value.trim()) handleQuery(inp.value.trim());
+  });
+
+  if (window.Chart) {
+    STATE.charts.ai = new Chart(document.getElementById('chart-ai-forecast'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Actual History', data: actual, borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,0.1)', tension: 0.25, fill: true },
+          { label: 'Deterministic Forecast', data: pred, borderColor: '#0d9488', borderDash: [6, 4], tension: 0.25 },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+// =========================================================================
+// 10. VIEW 6: CENTRAL APPROVALS & IMMUTABLE AUDIT TRAIL
+// =========================================================================
+function renderApprovals(root) {
+  const canApprove = ROLES[STATE.role].canApprove;
+  root.innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.approvals'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Module</th><th>Ref</th><th>Facility</th><th class="num">Amount (₹)</th><th>Required Role</th><th>Summary</th><th>Status</th><th>Decision</th></tr></thead>
+          <tbody>
+            ${STATE.approvals.map(a => `
+              <tr>
+                <td><strong>${a.id}</strong></td>
+                <td>${a.module}</td>
+                <td>${esc(a.ref)}</td>
+                <td>${a.facility}</td>
+                <td class="num">${inr(a.amount)}</td>
+                <td><span class="badge badge-INFO">${a.requiredRole}</span></td>
+                <td style="white-space:normal;min-width:220px;">${esc(a.summary)}</td>
+                <td><span class="badge badge-${a.status}">${a.status}</span></td>
+                <td>
+                  ${a.status === 'PENDING' && canApprove ? `
+                    <button class="btn btn-success btn-sm" data-decide="APPROVED" data-id="${a.id}">Approve</button>
+                    <button class="btn btn-danger btn-sm" data-decide="REJECTED" data-id="${a.id}">Reject</button>
+                  ` : '<span class="muted">—</span>'}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">${esc(t('sec.audit'))}</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+          <tbody>
+            ${STATE.auditLog.map(l => `
+              <tr>
+                <td>${l.ts}</td>
+                <td>${esc(l.user)}</td>
+                <td><span class="badge badge-INFO">${esc(l.action)}</span></td>
+                <td><strong>${esc(l.entity)}</strong></td>
+                <td style="white-space:normal;">${esc(l.detail)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  root.querySelectorAll('[data-decide]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = STATE.approvals.find(a => a.id === btn.dataset.id);
+      item.status = btn.dataset.decide;
+      addAudit(`APPROVAL_${item.status}`, item.id, `${item.ref} (${inr(item.amount)}) marked ${item.status}`);
+      renderAll();
+    });
+  });
+}
+
+// =========================================================================
+// 11. BOOTSTRAP & EVENT WIRING
+// =========================================================================
+function renderAll() {
+  destroyCharts();
+  renderChrome();
+  const root = document.getElementById('view-root');
+  if (STATE.activeTab === 'executive') renderExecutive(root);
+  else if (STATE.activeTab === 'chambers') renderChambers(root);
+  else if (STATE.activeTab === 'dispatch') renderDispatch(root);
+  else if (STATE.activeTab === 'finance') renderFinance(root);
+  else if (STATE.activeTab === 'ai') renderAi(root);
+  else if (STATE.activeTab === 'approvals') renderApprovals(root);
+}
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    STATE.lang = btn.dataset.lang;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === STATE.lang));
+    document.documentElement.lang = STATE.lang === 'mr' ? 'mr-IN' : 'en-IN';
+    renderAll();
+  });
+});
+
+document.getElementById('role-select').addEventListener('change', (e) => {
+  STATE.role = e.target.value;
+  addAudit('RBAC_ROLE_SIMULATED', STATE.role, `Switched interactive preview role to ${ROLES[STATE.role].label}`);
+  renderAll();
+});
+
+document.getElementById('facility-filter').addEventListener('change', (e) => {
+  STATE.selectedFacility = e.target.value;
+  renderAll();
+});
+
+document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+renderAll();
+</script>
+</body>
+</html>

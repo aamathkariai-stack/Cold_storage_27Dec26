@@ -1,0 +1,9 @@
+{
+  "name": "csbms-erp-pune-demo",
+  "version": "1.0.1",
+  "private": true,
+  "description": "CSBMS \u2014 Cold Storage Business Management System (Pune 9,000 MT Bilingual EN/MR Interactive ERP Prototype)",
+  "scripts": {
+    "dev": "npx serve . -l 5173"
+  }
+}
